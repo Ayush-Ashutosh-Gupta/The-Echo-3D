@@ -1,6 +1,8 @@
 name: Fetch models from The-Echo
 on:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   fetch:
     runs-on: ubuntu-latest
