@@ -150,7 +150,7 @@ renderer.toneMappingExposure = 1.05;
 stage.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(x05070a);
+scene.background = new THREE.Color(0x05070a);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
@@ -162,7 +162,7 @@ rim.position.set(-2.5, 2.0, -2.8);
 scene.add(rim);
 scene.add(new THREE.HemisphereLight(0xbfd4e6, 0x1a1410, 0.55));
 
-const camera = new THREE.PerspectiveCamera38, 1.0, 100);
+const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.01, 100);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.07;
@@ -189,7 +189,7 @@ const onLoad = (gltf) => {
   root = gltf.scene;
   const box = new THREE.Box3().setFromObject(root);
   const size = box.getSize(new THREE.Vector3());
-  const centre = box.getcenter(new THREE.Vector3());
+  const centre = box.getCenter(new THREE.Vector3());
   const s = 1.36 / size.y;
   root.scale.setScalar(s);
   root.position.sub(centre.multiplyScalar(s));
@@ -215,7 +215,7 @@ const onProgress = (e) => {
 };
 
 let currentFile = null;
-const groups = ['Shared', 'Part I', 'Part I', 'Part III', 'Part IV', 'Part V', 'Part VI'];
+const groups = ['Shared', 'Part I', 'Part II', 'Part III', 'Part IV', 'Part V', 'Part VI'];
 function loadModel(file) {
   if (!file) return;
   currentFile = file;
@@ -238,7 +238,7 @@ function renderSidebar(models) {
   groups.forEach(g => { byGroup[g] = []; });
   models.forEach(m => {
     const g = (m.part === 'Shared') ? 'Shared' : ('Part ' + (m.part || '').replace('Part ', '').split(' ')[0]);
-    // map part labels liae "Part I" -> "Part I"
+    // map part labels like "Part I" -> "Part I"
     const key = groups.includes(m.part) ? m.part : 'Shared';
     if (!byGroup[key]) byGroup[key] = [];
     byGroup[key].push(m);
