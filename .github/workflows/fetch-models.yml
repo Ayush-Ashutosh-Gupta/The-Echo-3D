@@ -1,0 +1,21 @@
+name: Fetch models from The-Echo
+on:
+  workflow_dispatch:
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download index.html and GLB
+        run: |
+          curl -fsSL -o index.html "https://raw.githubusercontent.com/Ayush-Ashutosh-Gupta/The-Echo/main/assets/echo3d/index.html"
+          curl -fsSL -o p1-01-serum-chair.glb "https://raw.githubusercontent.com/Ayush-Ashutosh-Gupta/The-Echo/main/assets/models/part-1/p1-01-serum-chair.glb"
+          ls -la index.html p1-01-serum-chair.glb
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add index.html p1-01-serum-chair.glb
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "Sync index.html and P1-01 GLB from The-Echo"
+          git push
