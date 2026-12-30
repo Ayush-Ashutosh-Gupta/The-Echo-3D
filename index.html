@@ -143,8 +143,10 @@ try {
   throw e;
 }
 const stage = document.getElementById('stage');
+const viewW = () => Math.max(320, innerWidth - 230);
+const viewH = () => innerHeight;
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.setSize(innerWidth, innerHeight);
+renderer.setSize(viewW(), viewH());
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 stage.appendChild(renderer.domElement);
@@ -162,7 +164,7 @@ rim.position.set(-2.5, 2.0, -2.8);
 scene.add(rim);
 scene.add(new THREE.HemisphereLight(0xbfd4e6, 0x1a1410, 0.55));
 
-const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.01, 100);
+const camera = new THREE.PerspectiveCamera(38, viewW() / viewH(), 0.01, 100);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.07;
@@ -322,9 +324,9 @@ document.getElementById('bClay').onclick = (e) => {
 document.getElementById('bView').onclick = setView;
 
 addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
+  camera.aspect = viewW() / viewH();
   camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
+  renderer.setSize(viewW(), viewH());
 });
 
 (function tick() {
