@@ -1,3 +1,4 @@
 [
-  { "name": "P1-01 Serum Injection Chair", "part": "Part I", "file": "p1-01-serum-chair.glb", "status": "done" }
+  { "name": "P1-01 Serum Injection Chair", "part": "Part I", "file": "p1-01-serum-chair.glb", "status": "done" },
+  { "name": "P1-02 Operative Clipboard and Gear", "part": "Part I", "file": "p1-02-operative-kit.glb", "status": "in progress" }
 ]
