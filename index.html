@@ -68,7 +68,7 @@
 <div id="sidebar"><h2>Models</h2><div id="modelList">Loading list…</div></div>
 
 <div class="bar top">
-  <div class="tag"><b>THE ECHO</b><span class="dot">//</span> Oganesson Studios <span class="dot">//</span> <span id="modelTag">P1-01 Serum Chair</span></div>
+  <div class="tag"><b>THE ECHO</b><span class="dot">//</span> Oganesson Studios <span class="dot">//</span> P1-01 Serum Chair</div>
 </div>
 <div id="hint">Drag to turn &nbsp;·&nbsp; pinch to zoom</div>
 <div class="bar bottom">
@@ -186,25 +186,11 @@ window.__echoSetHome = setView;
 
 const loader = new GLTFLoader();
 const onLoad = (gltf) => {
-  if (loadToken !== currentToken) return;
-  if (root) {
-    scene.remove(root);
-    root.traverse(o => {
-      if (o.isMesh) {
-        if (o.geometry) o.geometry.dispose();
-        if (Array.isArray(o.material)) o.material.forEach(m => m && m.dispose());
-        else if (o.material) o.material.dispose();
-      }
-    });
-    root = null;
-    mats.length = 0;
-  }
   root = gltf.scene;
   const box = new THREE.Box3().setFromObject(root);
   const size = box.getSize(new THREE.Vector3());
   const centre = box.getCenter(new THREE.Vector3());
-  const maxDim = Math.max(size.x, size.y, size.z) || 1;
-  const s = 1.36 / maxDim;
+  const s = 1.36 / size.y;
   root.scale.setScalar(s);
   root.position.sub(centre.multiplyScalar(s));
   root.position.y += 1.36 * 0.5;
@@ -218,7 +204,7 @@ const onLoad = (gltf) => {
     }
   });
   scene.add(root);
-  const r = 1.36;
+  const r = Math.max(1.36, size.x * s, size.z * s);
   homePos.set(1.55 * r, 0.92 * r, 1.70 * r);
   setView();
   stopLoad();
@@ -229,20 +215,15 @@ const onProgress = (e) => {
 };
 
 let currentFile = null;
-let currentToken = 0;
-let loadToken = 0;
 const groups = ['Shared', 'Part I', 'Part II', 'Part III', 'Part IV', 'Part V', 'Part VI'];
 function loadModel(file) {
   if (!file) return;
   currentFile = file;
-  currentToken += 1;
-  const myToken = currentToken;
   msgEl.textContent = 'Loading model';
   ringEl.style.display = 'block';
   msgEl.style.display = 'block';
   errEl.style.display = 'none';
-  loader.load(file, (gltf) => { loadToken = myToken; onLoad(gltf); }, onProgress, (err) => {
-    if (myToken !== currentToken) return;
+  loader.load(file, onLoad, onProgress, (err) => {
     window.__echoReady = true;
     ringEl.style.display = 'none';
     msgEl.style.display = 'none';
@@ -257,6 +238,7 @@ function renderSidebar(models) {
   groups.forEach(g => { byGroup[g] = []; });
   models.forEach(m => {
     const g = (m.part === 'Shared') ? 'Shared' : ('Part ' + (m.part || '').replace('Part ', '').split(' ')[0]);
+    // map part labels like "Part I" -> "Part I"
     const key = groups.includes(m.part) ? m.part : 'Shared';
     if (!byGroup[key]) byGroup[key] = [];
     byGroup[key].push(m);
@@ -282,14 +264,13 @@ function renderSidebar(models) {
       item.onclick = () => {
         document.querySelectorAll('#sidebar .item').forEach(x => x.classList.remove('active'));
         item.classList.add('active');
-        const tagEl = document.getElementById('modelTag');
-        if (tagEl) tagEl.textContent = m.name;
         loadModel(m.file);
       };
       grp.appendChild(item);
     });
     list.appendChild(grp);
   });
+  // auto-load first model
   if (models.length) {
     const first = list.querySelector('.item');
     if (first) first.click();
