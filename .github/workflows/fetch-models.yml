@@ -12,12 +12,13 @@ jobs:
         run: |
           curl -fsSL -o index.html "https://raw.githubusercontent.com/Ayush-Ashutosh-Gupta/The-Echo/main/assets/echo3d/index.html"
           curl -fsSL -o p1-01-serum-chair.glb "https://raw.githubusercontent.com/Ayush-Ashutosh-Gupta/The-Echo/main/assets/models/part-1/p1-01-serum-chair.glb"
-          ls -la index.html p1-01-serum-chair.glb
+          curl -fsSL -o p1-02-operative-kit.glb "https://raw.githubusercontent.com/Ayush-Ashutosh-Gupta/The-Echo/main/assets/models/part-1/p1-02-operative-kit.glb"
+          ls -la index.html p1-01-serum-chair.glb p1-02-operative-kit.glb
       - name: Commit and push
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add index.html p1-01-serum-chair.glb
+          git add index.html p1-01-serum-chair.glb p1-02-operative-kit.glb
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "Sync index.html and P1-01 GLB from The-Echo"
+          git commit -m "Sync index.html and GLBs from The-Echo"
           git push
