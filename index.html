@@ -81,7 +81,8 @@
   <button id="bSpin">Turntable</button>
   <button id="bPan">Pan</button>
   <button id="bWire">Wireframe</button>
-  <button id="bClay" class="on">Clay</button>
+  <button id="bClay">Clay</button>
+  <button id="bBloom" class="on">Bloom</button>
   <button id="bView">Reset view</button>
 </div>
 <div id="zoomPad">
@@ -127,6 +128,10 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const loadEl = document.getElementById('load');
 const msgEl = document.getElementById('msg');
@@ -176,6 +181,15 @@ scene.add(rim);
 scene.add(new THREE.HemisphereLight(0xbfd4e6, 0x1a1410, 0.55));
 
 const camera = new THREE.PerspectiveCamera(38, viewW() / viewH(), 0.01, 100);
+
+const composer = new EffectComposer(renderer);
+composer.setPixelRatio(Math.min(devicePixelRatio, 2));
+composer.setSize(viewW(), viewH());
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(viewW(), viewH()), 0.32, 0.45, 0.86);
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
+let bloomOn = true;
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.07;
@@ -192,9 +206,46 @@ controls.zoomSpeed = 1.15;
 controls.target.set(0, 0.68, 0);
 controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
 
+const CLAY_COLOR = new THREE.Color(0xb9c2cb);
 let root = null, homePos = new THREE.Vector3(2.05, 1.25, 2.25);
 const mats = [];
 let wire = false;
+let clay = false;
+
+function setClay(on) {
+  mats.forEach(m => {
+    const o = m.userData.orig;
+    if (!o) return;
+    if (on) {
+      m.color.copy(CLAY_COLOR);
+      if (m.emissive) m.emissive.setRGB(0, 0, 0);
+      m.roughness = 0.75;
+      m.metalness = 0.05;
+      m.map = null;
+      m.normalMap = null;
+      m.roughnessMap = null;
+      m.metalnessMap = null;
+      m.aoMap = null;
+      m.transparent = false;
+      m.opacity = 1;
+    } else {
+      m.color.copy(o.color);
+      if (m.emissive && o.emissive) m.emissive.copy(o.emissive);
+      if (o.emissiveIntensity !== undefined) m.emissiveIntensity = o.emissiveIntensity;
+      m.roughness = o.roughness;
+      m.metalness = o.metalness;
+      m.map = o.map;
+      m.normalMap = o.normalMap;
+      m.roughnessMap = o.roughnessMap;
+      m.metalnessMap = o.metalnessMap;
+      m.aoMap = o.aoMap;
+      m.transparent = o.transparent;
+      m.opacity = o.opacity;
+    }
+    m.wireframe = wire;
+    m.needsUpdate = true;
+  });
+}
 
 function setView() {
   camera.position.copy(homePos);
@@ -229,13 +280,31 @@ const onLoad = (gltf) => {
   root.position.y += 1.36 * 0.5;
   root.traverse(o => {
     if (o.isMesh) {
-      o.material = o.material.clone();
-      o.material.color.set(0xb9c2cb);
-      o.material.roughness = 0.75;
-      o.material.metalness = 0.05;
-      mats.push(o.material);
+      const src = Array.isArray(o.material) ? o.material : [o.material];
+      const cloned = src.map(orig => {
+        const m = orig.clone();
+        m.userData.orig = {
+          color: m.color.clone(),
+          emissive: m.emissive ? m.emissive.clone() : null,
+          emissiveIntensity: m.emissiveIntensity,
+          roughness: m.roughness,
+          metalness: m.metalness,
+          map: m.map || null,
+          normalMap: m.normalMap || null,
+          roughnessMap: m.roughnessMap || null,
+          metalnessMap: m.metalnessMap || null,
+          aoMap: m.aoMap || null,
+          transparent: m.transparent,
+          opacity: m.opacity
+        };
+        mats.push(m);
+        return m;
+      });
+      o.material = Array.isArray(o.material) ? cloned : cloned[0];
     }
   });
+  clay = false;
+  document.getElementById('bClay').classList.remove('on');
   scene.add(root);
   const r = 1.36;
   homePos.set(1.55 * r, 0.92 * r, 1.70 * r);
@@ -334,9 +403,14 @@ document.getElementById('bWire').onclick = (e) => {
   e.currentTarget.classList.toggle('on', wire);
 };
 document.getElementById('bClay').onclick = (e) => {
-  const on = !e.currentTarget.classList.contains('on');
-  e.currentTarget.classList.toggle('on', on);
-  mats.forEach(m => { m.color.set(on ? 0xb9c2cb : 0x8d99a6); m.roughness = on ? 0.75 : 0.45; });
+  clay = !clay;
+  e.currentTarget.classList.toggle('on', clay);
+  setClay(clay);
+};
+document.getElementById('bBloom').onclick = (e) => {
+  bloomOn = !bloomOn;
+  bloomPass.strength = bloomOn ? 0.32 : 0;
+  e.currentTarget.classList.toggle('on', bloomOn);
 };
 document.getElementById('bView').onclick = setView;
 renderer.domElement.addEventListener('dblclick', setView);
@@ -405,6 +479,7 @@ addEventListener('resize', () => {
   camera.aspect = viewW() / viewH();
   camera.updateProjectionMatrix();
   renderer.setSize(viewW(), viewH());
+  composer.setSize(viewW(), viewH());
 });
 
 const clock = new THREE.Clock();
@@ -412,7 +487,7 @@ const clock = new THREE.Clock();
   requestAnimationFrame(tick);
   applyKeys(Math.min(clock.getDelta(), 0.05));
   controls.update();
-  renderer.render(scene, camera);
+  if (bloomOn) composer.render(); else renderer.render(scene, camera);
 })();
 </script>
 </body>
