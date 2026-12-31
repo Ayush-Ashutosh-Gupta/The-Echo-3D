@@ -10,15 +10,32 @@ jobs:
       - uses: actions/checkout@v4
       - name: Download GLBs
         run: |
-          curl -fsSL -o p1-01-serum-chair.glb "https://raw.githubusercontent.com/Ayush-Ashutosh-Gupta/The-Echo/main/assets/models/part-1/p1-01-serum-chair.glb"
-          curl -fsSL -o p1-02-operative-kit.glb "https://raw.githubusercontent.com/Ayush-Ashutosh-Gupta/The-Echo/main/assets/models/part-1/p1-02-operative-kit.glb"
-          curl -fsSL -o p1-03-birth-rift.glb "https://raw.githubusercontent.com/Ayush-Ashutosh-Gupta/The-Echo/main/assets/models/part-1/p1-03-birth-rift.glb"
-          ls -la p1-01-serum-chair.glb p1-02-operative-kit.glb p1-03-birth-rift.glb
+          python3 - <<'PY'
+          import json, os, urllib.request
+
+          PARTS = {
+              "Part I": "part-1", "Part II": "part-2", "Part III": "part-3",
+              "Part IV": "part-4", "Part V": "part-5", "Part VI": "part-6",
+          }
+          base = "https://raw.githubusercontent.com/Ayush-Ashutosh-Gupta/The-Echo/main/assets/models"
+          models = json.load(open("models.json"))
+          for m in models:
+              f = m.get("file", "")
+              if not f or m.get("status") == "in progress" or os.path.exists(f):
+                  continue
+              folder = PARTS.get(m.get("part", ""), "part-1")
+              url = base + "/" + folder + "/" + f
+              try:
+                  urllib.request.urlretrieve(url, f)
+                  print("downloaded", f, os.path.getsize(f))
+              except Exception as e:
+                  print("missing", f, e)
+          PY
       - name: Commit and push
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add p1-01-serum-chair.glb p1-02-operative-kit.glb p1-03-birth-rift.glb
+          git add "*.glb"
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
           git commit -m "Sync GLBs from The-Echo"
           git push
