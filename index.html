@@ -54,7 +54,13 @@
     color: #ff6b5e; display: block; margin-top: 2px; }
   #stage { left: 230px; }
   .bar.top { left: 230px; }
-  #hint { left: 230px; }
+  #hint { left: 230px; bottom: 96px; line-height: 1.9; }
+  #zoomPad { position: fixed; right: 14px; bottom: 96px; display: flex; flex-direction: column; gap: 8px; z-index: 7; }
+  #zoomPad button { width: 42px; height: 42px; padding: 0; font-size: 20px; letter-spacing: 0; line-height: 1; }
+  @media (max-width: 700px) {
+    #sidebar { width: 150px; padding: 12px 8px; }
+    #stage, .bar.top, #hint { left: 150px; }
+  }
 </style>
 <script type="importmap">
 { "imports": {
@@ -70,12 +76,17 @@
 <div class="bar top">
   <div class="tag"><b>THE ECHO</b><span class="dot">//</span> Oganesson Studios <span class="dot">//</span> <span id="modelTag">Loading</span></div>
 </div>
-<div id="hint">Drag to turn &nbsp;·&nbsp; pinch to zoom</div>
+<div id="hint">Drag to turn &nbsp;·&nbsp; right-drag or two fingers to pan &nbsp;·&nbsp; wheel or pinch to zoom &nbsp;·&nbsp; WASD + QE to fly &nbsp;·&nbsp; double-click to reset</div>
 <div class="bar bottom">
-  <button id="bSpin" class="on">Turntable</button>
+  <button id="bSpin">Turntable</button>
+  <button id="bPan">Pan</button>
   <button id="bWire">Wireframe</button>
   <button id="bClay" class="on">Clay</button>
   <button id="bView">Reset view</button>
+</div>
+<div id="zoomPad">
+  <button id="bZoomIn" title="Zoom in">+</button>
+  <button id="bZoomOut" title="Zoom out">−</button>
 </div>
 <div id="load"><div class="ring" id="ring"></div><div id="msg">Loading model</div><div id="err"></div><div id="dbg"></div></div>
 
@@ -143,7 +154,7 @@ try {
   throw e;
 }
 const stage = document.getElementById('stage');
-const viewW = () => Math.max(320, innerWidth - 230);
+const viewW = () => Math.max(180, innerWidth - (innerWidth <= 700 ? 150 : 230));
 const viewH = () => innerHeight;
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(viewW(), viewH());
@@ -168,10 +179,16 @@ const camera = new THREE.PerspectiveCamera(38, viewW() / viewH(), 0.01, 100);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.07;
-controls.minDistance = 0.3;
-controls.maxDistance = 8;
-controls.autoRotate = true;
+controls.minDistance = 0.02;
+controls.maxDistance = 60;
+controls.autoRotate = false;
 controls.autoRotateSpeed = 1.1;
+controls.enablePan = true;
+controls.screenSpacePanning = true;
+controls.zoomToCursor = true;
+controls.rotateSpeed = 0.9;
+controls.panSpeed = 1.0;
+controls.zoomSpeed = 1.15;
 controls.target.set(0, 0.68, 0);
 controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
 
@@ -224,7 +241,9 @@ const onLoad = (gltf) => {
   homePos.set(1.55 * r, 0.92 * r, 1.70 * r);
   setView();
   stopLoad();
-  setTimeout(() => { document.getElementById('hint').style.opacity = 0; }, 5000);
+  const hintEl = document.getElementById('hint');
+  hintEl.style.opacity = 1;
+  setTimeout(() => { hintEl.style.opacity = 0; }, 7000);
 };
 const onProgress = (e) => {
   if (e.total) msgEl.textContent = 'Loading model ' + Math.round(e.loaded / e.total * 100) + '%';
@@ -261,7 +280,6 @@ function renderSidebar(models) {
   groups.forEach(g => { byGroup[g] = []; });
   models.forEach(m => {
     const g = (m.part === 'Shared') ? 'Shared' : ('Part ' + (m.part || '').replace('Part ', '').split(' ')[0]);
-    // map part labels like "Part I" -> "Part I"
     const key = groups.includes(m.part) ? m.part : 'Shared';
     if (!byGroup[key]) byGroup[key] = [];
     byGroup[key].push(m);
@@ -293,7 +311,6 @@ function renderSidebar(models) {
     });
     list.appendChild(grp);
   });
-  // auto-load first model
   if (models.length) {
     const first = list.querySelector('.item');
     if (first) first.click();
@@ -322,6 +339,67 @@ document.getElementById('bClay').onclick = (e) => {
   mats.forEach(m => { m.color.set(on ? 0xb9c2cb : 0x8d99a6); m.roughness = on ? 0.75 : 0.45; });
 };
 document.getElementById('bView').onclick = setView;
+renderer.domElement.addEventListener('dblclick', setView);
+
+let panMode = false;
+document.getElementById('bPan').onclick = (e) => {
+  panMode = !panMode;
+  e.currentTarget.classList.toggle('on', panMode);
+  controls.mouseButtons = { LEFT: panMode ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
+  controls.touches = { ONE: panMode ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+};
+
+function zoomBy(f) {
+  const off = camera.position.clone().sub(controls.target);
+  off.setLength(THREE.MathUtils.clamp(off.length() * f, controls.minDistance, controls.maxDistance));
+  camera.position.copy(controls.target).add(off);
+  controls.update();
+}
+document.getElementById('bZoomIn').onclick = () => zoomBy(0.8);
+document.getElementById('bZoomOut').onclick = () => zoomBy(1.25);
+
+const keys = {};
+addEventListener('keydown', (e) => {
+  if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  const k = e.key.toLowerCase();
+  if (k === 'r') { setView(); return; }
+  keys[k] = true;
+});
+addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+function orbitBy(dAz, dPol) {
+  const off = camera.position.clone().sub(controls.target);
+  const sph = new THREE.Spherical().setFromVector3(off);
+  sph.theta += dAz;
+  sph.phi = THREE.MathUtils.clamp(sph.phi + dPol, 0.03, Math.PI - 0.03);
+  off.setFromSpherical(sph);
+  camera.position.copy(controls.target).add(off);
+}
+
+function applyKeys(dt) {
+  const dist = Math.max(0.05, camera.position.distanceTo(controls.target));
+  const step = dist * 1.1 * dt;
+  const fwd = controls.target.clone().sub(camera.position).normalize();
+  const right = new THREE.Vector3().crossVectors(fwd, camera.up).normalize();
+  const move = new THREE.Vector3();
+  if (keys['w']) move.addScaledVector(fwd, step);
+  if (keys['s']) move.addScaledVector(fwd, -step);
+  if (keys['d']) move.addScaledVector(right, step);
+  if (keys['a']) move.addScaledVector(right, -step);
+  if (keys['e']) move.y += step;
+  if (keys['q']) move.y -= step;
+  if (move.lengthSq() > 0) {
+    controls.target.add(move);
+    camera.position.add(move);
+  }
+  if (keys['arrowleft']) orbitBy(-1.6 * dt, 0);
+  if (keys['arrowright']) orbitBy(1.6 * dt, 0);
+  if (keys['arrowup']) orbitBy(0, -1.2 * dt);
+  if (keys['arrowdown']) orbitBy(0, 1.2 * dt);
+  if (keys['+'] || keys['=']) zoomBy(0.9);
+  if (keys['-'] || keys['_']) zoomBy(1.1);
+}
 
 addEventListener('resize', () => {
   camera.aspect = viewW() / viewH();
@@ -329,8 +407,10 @@ addEventListener('resize', () => {
   renderer.setSize(viewW(), viewH());
 });
 
+const clock = new THREE.Clock();
 (function tick() {
   requestAnimationFrame(tick);
+  applyKeys(Math.min(clock.getDelta(), 0.05));
   controls.update();
   renderer.render(scene, camera);
 })();
