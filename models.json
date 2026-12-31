@@ -3,5 +3,6 @@
   { "name": "P1-02 Operative Clipboard and Gear", "part": "Part I", "file": "p1-02-operative-kit.glb", "status": "done" },
   { "name": "P1-03 Site-00 Birth Rift", "part": "Part I", "file": "p1-03-birth-rift.glb", "status": "done" },
   { "name": "P1-04 Site-00 Secondary Containment Prison", "part": "Part I", "file": "p1-04-containment-prison.glb", "status": "done" },
-  { "name": "P1-05 Site-00 Corridor and Locker Row", "part": "Part I", "file": "p1-05-corridor-lockers.glb", "status": "done" }
+  { "name": "P1-05 Site-00 Corridor and Locker Row", "part": "Part I", "file": "p1-05-corridor-lockers.glb", "status": "done" },
+  { "name": "P1-06 Site-00 Sealed Containment Chamber", "part": "Part I", "file": "p1-06-containment-chamber.glb", "status": "done" }
 ]
