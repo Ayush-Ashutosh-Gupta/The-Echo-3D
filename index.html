@@ -164,7 +164,7 @@ const viewH = () => innerHeight;
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(viewW(), viewH());
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.2;
 stage.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -172,13 +172,16 @@ scene.background = new THREE.Color(0x05070a);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
-const key = new THREE.DirectionalLight(0xffffff, 2.2);
+const key = new THREE.DirectionalLight(0xffffff, 3.2);
 key.position.set(2.4, 3.6, 2.2);
 scene.add(key);
-const rim = new THREE.DirectionalLight(0x9ad8ff, 1.0);
+const rim = new THREE.DirectionalLight(0x9ad8ff, 1.5);
 rim.position.set(-2.5, 2.0, -2.8);
 scene.add(rim);
-scene.add(new THREE.HemisphereLight(0xbfd4e6, 0x1a1410, 0.55));
+const fill = new THREE.DirectionalLight(0xfff1e0, 1.1);
+fill.position.set(-1.8, 1.4, 2.6);
+scene.add(fill);
+scene.add(new THREE.HemisphereLight(0xbfd4e6, 0x1a1410, 0.9));
 
 const camera = new THREE.PerspectiveCamera(38, viewW() / viewH(), 0.01, 100);
 
@@ -186,7 +189,7 @@ const composer = new EffectComposer(renderer);
 composer.setPixelRatio(Math.min(devicePixelRatio, 2));
 composer.setSize(viewW(), viewH());
 composer.addPass(new RenderPass(scene, camera));
-const bloomPass = new UnrealBloomPass(new THREE.Vector2(viewW(), viewH()), 0.32, 0.45, 0.86);
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(viewW(), viewH()), 0.26, 0.45, 0.86);
 composer.addPass(bloomPass);
 composer.addPass(new OutputPass());
 let bloomOn = true;
@@ -409,7 +412,7 @@ document.getElementById('bClay').onclick = (e) => {
 };
 document.getElementById('bBloom').onclick = (e) => {
   bloomOn = !bloomOn;
-  bloomPass.strength = bloomOn ? 0.32 : 0;
+  bloomPass.strength = bloomOn ? 0.26 : 0;
   e.currentTarget.classList.toggle('on', bloomOn);
 };
 document.getElementById('bView').onclick = setView;
