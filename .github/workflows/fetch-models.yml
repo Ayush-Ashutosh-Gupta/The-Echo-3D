@@ -30,7 +30,8 @@ jobs:
               f = m.get("file", "")
               if not f or m.get("status") == "in progress":
                   continue
-              folder = PARTS.get(m.get("part", ""), "part-1")
+              part = m.get("part", "")
+              folder = "shared" if part == "Shared" else PARTS.get(part, "part-1")
               url = base + "/" + folder + "/" + f
               try:
                   with urllib.request.urlopen(url) as r:
