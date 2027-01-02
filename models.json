@@ -6,5 +6,6 @@
   { "name": "P1-05 Site-00 Corridor and Locker Row", "part": "Part I", "file": "p1-05-corridor-lockers.glb", "status": "done" },
   { "name": "P1-06 Site-00 Sealed Containment Chamber", "part": "Part I", "file": "p1-06-containment-chamber.glb", "status": "done" },
   { "name": "SH-11 Keeper-118", "part": "Shared", "file": "sh-11-keeper-118.glb", "status": "done" },
-  { "name": "SH-12 Keeper-103", "part": "Shared", "file": "sh-12-keeper-103.glb", "status": "done" }
+  { "name": "SH-12 Keeper-103", "part": "Shared", "file": "sh-12-keeper-103.glb", "status": "done" },
+  { "name": "SH-01 First Entity", "part": "Shared", "file": "sh-01-first-entity.glb", "status": "done" }
 ]
