@@ -1,6 +1,13 @@
 name: Fetch models from The-Echo
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'models.json'
+      - '.github/workflows/fetch-models.yml'
+  schedule:
+    - cron: '17 * * * *'
 permissions:
   contents: write
 jobs:
@@ -21,21 +28,27 @@ jobs:
           models = json.load(open("models.json"))
           for m in models:
               f = m.get("file", "")
-              if not f or m.get("status") == "in progress" or os.path.exists(f):
+              if not f or m.get("status") == "in progress":
                   continue
               folder = PARTS.get(m.get("part", ""), "part-1")
               url = base + "/" + folder + "/" + f
               try:
-                  urllib.request.urlretrieve(url, f)
-                  print("downloaded", f, os.path.getsize(f))
+                  with urllib.request.urlopen(url) as r:
+                      data = r.read()
               except Exception as e:
                   print("missing", f, e)
+                  continue
+              if os.path.exists(f) and open(f, "rb").read() == data:
+                  print("unchanged", f, len(data))
+                  continue
+              open(f, "wb").write(data)
+              print("updated", f, len(data))
           PY
       - name: Commit and push
         run: |
-          git config user.name "github-actions"
-          git config user.email "actions@github.com"
+          git config user.name "Ayush Ashutosh Gupta"
+          git config user.email "ayush.ashutosh.gupta@gmail.com"
           git add "*.glb"
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "Sync GLBs from The-Echo"
+          git commit -m "Sync models from The-Echo"
           git push
